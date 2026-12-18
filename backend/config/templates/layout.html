@@ -1,0 +1,14 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Biga Support</title>
+    <link rel="stylesheet" href="{% static 'escalated/app.css' %}">
+</head>
+<body>
+    {% block inertia %}{% endblock %}
+    <script type="module" src="{% static 'escalated/app.js' %}"></script>
+</body>
+</html>

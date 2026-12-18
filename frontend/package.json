@@ -1,0 +1,22 @@
+{
+  "name": "biga-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@escalated-dev/escalated": "0.12.10'",
+    "@inertiajs/vue3": "^1.0.0",
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^5.0.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^5.0.0"
+  }
+}
