@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  AGENT
+  CUSTOMER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum CampaignChannel {
+  EMAIL
+  PUSH
+  BOTH
+}
+
+enum CampaignStatus {
+  DRAFT
+  SENDING
+  SENT
+  CANCELLED
+}
+
+enum RecipientStatus {
+  PENDING
+  SENT
+  FAILED
+  CLICKED
+}
+
+enum NotificationChannel {
+  EMAIL
+  WEB_PUSH
+  FCM
+}
+
+enum NotificationEvent {
+  TICKET_CREATED
+  TICKET_UPDATED
+  TICKET_MESSAGE
+  CAMPAIGN
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  phone        String?
+  company      String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedTickets      Ticket[]              @relation("TicketOwner")
+  assignedTickets   Ticket[]              @relation("TicketAssignee")
+  ticketMessages    TicketMessage[]
+  fcmTokens         FcmToken[]
+  webPushSubscriptions WebPushSubscription[]
+  campaignsCreated  Campaign[]            @relation("CampaignCreator")
+  campaignRecipients CampaignRecipient[]
+  notifications     NotificationLog[]
+}
+
+model Ticket {
+  id          String         @id @default(uuid()) @db.Uuid
+  code        String         @unique
+  title       String
+  description String         @db.Text
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  category    String?
+  ownerId     String         @db.Uuid
+  assigneeId  String?        @db.Uuid
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  resolvedAt  DateTime?
+
+  owner     User            @relation("TicketOwner", fields: [ownerId], references: [id])
+  assignee  User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  messages  TicketMessage[]
+  logs      NotificationLog[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model TicketMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  ticketId  String   @db.Uuid
+  authorId  String   @db.Uuid
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId])
+}
+
+model FcmToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique @db.Text
+  platform  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebPushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique @db.Text
+  p256dh    String   @db.Text
+  auth      String   @db.Text
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Campaign {
+  id          String          @id @default(uuid()) @db.Uuid
+  name        String
+  subject     String
+  bodyHtml    String          @db.Text
+  linkUrl     String
+  channel     CampaignChannel @default(BOTH)
+  status      CampaignStatus  @default(DRAFT)
+  createdById String          @db.Uuid
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  sentAt      DateTime?
+
+  createdBy   User                @relation("CampaignCreator", fields: [createdById], references: [id])
+  recipients  CampaignRecipient[]
+  logs        NotificationLog[]
+}
+
+model CampaignRecipient {
+  id         String          @id @default(uuid()) @db.Uuid
+  campaignId String          @db.Uuid
+  userId     String          @db.Uuid
+  status     RecipientStatus @default(PENDING)
+  sentAt     DateTime?
+  clickedAt  DateTime?
+  error      String?         @db.Text
+  createdAt  DateTime        @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([status])
+}
+
+model NotificationLog {
+  id                  String              @id @default(uuid()) @db.Uuid
+  userId              String?             @db.Uuid
+  ticketId            String?             @db.Uuid
+  campaignId          String?             @db.Uuid
+  channel             NotificationChannel
+  event               NotificationEvent
+  title               String
+  body                String
+  url                 String?
+  status              DeliveryStatus      @default(QUEUED)
+  error               String?             @db.Text
+  createdAt           DateTime            @default(now())
+  sentAt              DateTime?
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ticket   Ticket?   @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+}

@@ -1,22 +1,23 @@
 {
-  "name": "biga-frontend",
-  "version": "1.0.0",
+  "name": "bigasup-frontend",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@escalated-dev/escalated": "0.12.10'",
-    "@inertiajs/vue3": "^1.0.0",
-    "vue": "^3.4.0"
+    "firebase": "^10.14.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-vue": "^5.0.0",
-    "tailwindcss": "^4.3.5",
-    "vite": "^5.0.0"
+    "@types/react": "^18.3.10",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.2",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8"
   }
 }
